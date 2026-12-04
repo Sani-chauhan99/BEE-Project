@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AC Waveform Visualizer &amp; AC Circuit Calculator | BEE Project</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <rect width="36" height="36" rx="9" fill="#1e3a8a"/>
+            <path d="M5 18 C9 6, 13 6, 18 18 C23 30, 27 30, 31 18" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>AC Waveform Visualizer</h1>
+          <p class="subtitle">Basic Electrical Engineering &mdash; AC Circuit Concepts (Open Source &bull; MIT)</p>
+        </div>
+      </div>
+      <nav class="tab-nav" role="tablist" aria-label="AC Calculator Modes">
+        <button type="button" class="tab-btn active" data-tab="wave" role="tab" aria-selected="true">Sine Wave</button>
+        <button type="button" class="tab-btn" data-tab="rlc" role="tab" aria-selected="false">Series RLC</button>
+        <button type="button" class="tab-btn" data-tab="power" role="tab" aria-selected="false">AC Power &amp; Phasor</button>
+        <button type="button" class="tab-btn" data-tab="formulas" role="tab" aria-selected="false">Formulas &amp; Units</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: AC SINE WAVE VISUALIZER ==================== -->
+    <section id="tab-wave" class="tab-panel active" role="tabpanel">
+      <div class="panel-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>AC Sine Wave Visualizer</h2>
+            <span class="badge">v(t) = V<sub>m</sub> sin(&omega;t + &phi;)</span>
+          </div>
+          <p class="hint">All inputs start at 0. Enter peak voltage, frequency, and phase angle, or click Load Demo to preview a 50 Hz AC waveform.</p>
+
+          <form id="wave-form" class="calc-form" novalidate>
+            <div class="field">
+              <label for="wave-vm">Peak Voltage (V<sub>m</sub>) in Volts</label>
+              <input type="number" id="wave-vm" step="any" min="0" value="0" placeholder="e.g., 100">
+            </div>
+            <div class="field">
+              <label for="wave-f">Frequency (f) in Hertz (Hz)</label>
+              <input type="number" id="wave-f" step="any" min="0" value="0" placeholder="e.g., 50">
+            </div>
+            <div class="field">
+              <label for="wave-phi">Phase Angle (&phi;) in Degrees (&deg;)</label>
+              <input type="number" id="wave-phi" step="any" min="-360" max="360" value="0" placeholder="e.g., 0 or 30">
+            </div>
+
+            <div class="error-banner" id="wave-error" role="alert" hidden></div>
+
+            <div class="action-row">
+              <button type="submit" class="btn btn-primary">Generate Waveform</button>
+              <button type="button" class="btn btn-secondary" id="wave-demo">Load Demo (100 V, 50 Hz)</button>
+              <button type="button" class="btn btn-ghost" id="wave-reset">Reset to 0</button>
+            </div>
+          </form>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <span class="kpi-label">RMS Value (V<sub>rms</sub>)</span>
+              <strong class="kpi-value accent" id="out-wave-rms">0.00 V</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Average Value (V<sub>avg</sub>)</span>
+              <strong class="kpi-value" id="out-wave-avg">0.00 V</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Time Period (T)</span>
+              <strong class="kpi-value" id="out-wave-t">0.00 ms</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Angular Freq (&omega;)</span>
+              <strong class="kpi-value success" id="out-wave-w">0.00 rad/s</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Live Oscilloscope Sine Wave</h2>
+            <span class="badge badge-soft" id="out-wave-eq">v(t) = 0 sin(0t) V</span>
+          </div>
+          <div class="diagram-box dark-scope" id="wave-svg-wrap" aria-label="Interactive AC sine wave oscilloscope graph"></div>
+
+          <div class="mini-stats">
+            <div><span>Peak-to-Peak (V<sub>pp</sub>):</span> <strong id="out-wave-pp">0.00 V</strong></div>
+            <div><span>Form Factor (K<sub>f</sub>):</span> <strong id="out-wave-kf">1.11</strong></div>
+            <div><span>Peak Factor (K<sub>p</sub>):</span> <strong id="out-wave-kp">1.414</strong></div>
+          </div>
+
+          <div class="steps-box">
+            <h3>Step-by-Step AC Waveform Calculation</h3>
+            <ol id="wave-steps" class="steps-list"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SERIES RLC AC CIRCUIT ==================== -->
+    <section id="tab-rlc" class="tab-panel" role="tabpanel" hidden>
+      <div class="panel-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>Series RLC AC Circuit Solver</h2>
+            <span class="badge">Z = &radic;(R&sup2; + (X<sub>L</sub> &minus; X<sub>C</sub>)&sup2;)</span>
+          </div>
+          <p class="hint">Enter RMS supply voltage, frequency, and R, L, C values (leave L or C as 0 for pure R, RL, or RC circuits).</p>
+
+          <form id="rlc-form" class="calc-form" novalidate>
+            <div class="two-col-inputs">
+              <div class="field">
+                <label for="rlc-v">RMS Supply Voltage (V)</label>
+                <input type="number" id="rlc-v" step="any" min="0" value="0" placeholder="e.g., 230">
+              </div>
+              <div class="field">
+                <label for="rlc-f">Supply Frequency (Hz)</label>
+                <input type="number" id="rlc-f" step="any" min="0" value="0" placeholder="e.g., 50">
+              </div>
+            </div>
+            <div class="three-col-inputs">
+              <div class="field">
+                <label for="rlc-r">Resistance R (&Omega;)</label>
+                <input type="number" id="rlc-r" step="any" min="0" value="0" placeholder="e.g., 30">
+              </div>
+              <div class="field">
+                <label for="rlc-l">Inductance L (mH)</label>
+                <input type="number" id="rlc-l" step="any" min="0" value="0" placeholder="e.g., 127.3">
+              </div>
+              <div class="field">
+                <label for="rlc-c">Capacitance C (&mu;F)</label>
+                <input type="number" id="rlc-c" step="any" min="0" value="0" placeholder="e.g., 0">
+              </div>
+            </div>
+
+            <div class="error-banner" id="rlc-error" role="alert" hidden></div>
+
+            <div class="action-row">
+              <button type="submit" class="btn btn-primary">Solve AC Circuit</button>
+              <button type="button" class="btn btn-secondary" id="rlc-demo">Load Demo (230 V, RL)</button>
+              <button type="button" class="btn btn-ghost" id="rlc-reset">Reset to 0</button>
+            </div>
+          </form>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <span class="kpi-label">Impedance (Z)</span>
+              <strong class="kpi-value" id="out-rlc-z">0.00 &Omega;</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">RMS Current (I)</span>
+              <strong class="kpi-value accent" id="out-rlc-i">0.00 A</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Power Factor (cos &phi;)</span>
+              <strong class="kpi-value success" id="out-rlc-pf">0.00</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Phase Angle (&phi;)</span>
+              <strong class="kpi-value" id="out-rlc-phi">0.00&deg;</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Live Series RLC Circuit Diagram</h2>
+            <span class="badge badge-soft" id="out-rlc-nature">Idle (0 V)</span>
+          </div>
+          <div class="diagram-box" id="rlc-svg-wrap" aria-label="Interactive series RLC AC circuit diagram"></div>
+
+          <div class="table-wrap">
+            <table class="result-table">
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Value</th>
+                  <th>Parameter</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody id="rlc-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="steps-box">
+            <h3>Step-by-Step AC Circuit Working</h3>
+            <ol id="rlc-steps" class="steps-list"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: AC POWER & PHASOR DIAGRAM ==================== -->
+    <section id="tab-power" class="tab-panel" role="tabpanel" hidden>
+      <div class="panel-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>AC Power &amp; Phasor Calculator</h2>
+            <span class="badge">S&sup2; = P&sup2; + Q&sup2;</span>
+          </div>
+          <p class="hint">Enter RMS voltage, RMS current, and phase angle (&minus;90&deg; to +90&deg;) to compute Active, Reactive, and Apparent Power.</p>
+
+          <form id="power-form" class="calc-form" novalidate>
+            <div class="field">
+              <label for="pow-v">RMS Voltage (V) in Volts</label>
+              <input type="number" id="pow-v" step="any" min="0" value="0" placeholder="e.g., 230">
+            </div>
+            <div class="field">
+              <label for="pow-i">RMS Current (I) in Amperes</label>
+              <input type="number" id="pow-i" step="any" min="0" value="0" placeholder="e.g., 5">
+            </div>
+            <div class="field">
+              <label for="pow-phi">Phase Angle (&phi;) in Degrees (+ Lagging / &minus; Leading)</label>
+              <input type="number" id="pow-phi" step="any" min="-90" max="90" value="0" placeholder="e.g., 36.87">
+            </div>
+
+            <div class="error-banner" id="power-error" role="alert" hidden></div>
+
+            <div class="action-row">
+              <button type="submit" class="btn btn-primary">Calculate Power</button>
+              <button type="button" class="btn btn-secondary" id="power-demo">Load Demo (230 V, 5 A, 36.87&deg;)</button>
+              <button type="button" class="btn btn-ghost" id="power-reset">Reset to 0</button>
+            </div>
+          </form>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <span class="kpi-label">Active Power (P)</span>
+              <strong class="kpi-value accent" id="out-pow-p">0.00 W</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Reactive Power (Q)</span>
+              <strong class="kpi-value" id="out-pow-q">0.00 VAR</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Apparent Power (S)</span>
+              <strong class="kpi-value" id="out-pow-s">0.00 VA</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Power Factor (cos &phi;)</span>
+              <strong class="kpi-value success" id="out-pow-pf">0.00</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Live Phasor &amp; Power Triangle</h2>
+            <span class="badge badge-soft" id="out-pow-type">Enter Values</span>
+          </div>
+          <div class="diagram-box" id="power-svg-wrap" aria-label="Live AC phasor and power triangle diagram"></div>
+
+          <div class="steps-box">
+            <h3>Step-by-Step Power Calculation</h3>
+            <ol id="power-steps" class="steps-list"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: FORMULAS & UNIT CONVERTER ==================== -->
+    <section id="tab-formulas" class="tab-panel" role="tabpanel" hidden>
+      <div class="panel-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>AC Circuit Concepts &mdash; Core Formulas</h2>
+            <span class="badge">Quick Reference</span>
+          </div>
+          <div class="formula-cards">
+            <div class="formula-item">
+              <h3>1. Sinusoidal AC Waveform</h3>
+              <p class="formula-eq">v(t) = V<sub>m</sub> sin(&omega;t + &phi;) &nbsp;|&nbsp; &omega; = 2&pi;f &nbsp;|&nbsp; T = 1 / f</p>
+              <p>Standard Indian mains supply operates at f = 50 Hz (T = 20 ms, &omega; = 314.16 rad/s).</p>
+            </div>
+            <div class="formula-item">
+              <h3>2. RMS, Average, Form &amp; Peak Factors</h3>
+              <p class="formula-eq">V<sub>rms</sub> = 0.707 V<sub>m</sub> &nbsp;|&nbsp; V<sub>avg</sub> = 0.637 V<sub>m</sub> &nbsp;|&nbsp; K<sub>f</sub> = 1.11 &nbsp;|&nbsp; K<sub>p</sub> = 1.414</p>
+              <p>RMS value gives the equivalent DC heating effect; Form Factor is V<sub>rms</sub> / V<sub>avg</sub>.</p>
+            </div>
+            <div class="formula-item">
+              <h3>3. Reactance &amp; Impedance</h3>
+              <p class="formula-eq">X<sub>L</sub> = 2&pi;fL &nbsp;|&nbsp; X<sub>C</sub> = 1 / (2&pi;fC) &nbsp;|&nbsp; Z = &radic;(R&sup2; + (X<sub>L</sub> &minus; X<sub>C</sub>)&sup2;)</p>
+              <p>Inductive circuits lag in current (X<sub>L</sub> &gt; X<sub>C</sub>); capacitive circuits lead in current (X<sub>C</sub> &gt; X<sub>L</sub>).</p>
+            </div>
+            <div class="formula-item">
+              <h3>4. AC Power Triangle</h3>
+              <p class="formula-eq">P = VI cos&phi; (W) &nbsp;|&nbsp; Q = VI sin&phi; (VAR) &nbsp;|&nbsp; S = VI (VA)</p>
+              <p>Power factor cos&phi; = P / S = R / Z measures how effectively electrical power is converted into useful work.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>AC Component Unit Converter</h2>
+            <span class="badge badge-soft">SI Prefixes</span>
+          </div>
+          <p class="hint">Convert frequency, inductance, or capacitance units cleanly before solving AC problems.</p>
+
+          <div class="calc-form">
+            <div class="field">
+              <label for="conv-type">Quantity</label>
+              <select id="conv-type">
+                <option value="F">Frequency (Hz / kHz / MHz)</option>
+                <option value="L">Inductance (H / mH / &mu;H)</option>
+                <option value="C">Capacitance (F / mF / &mu;F)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="conv-val">Input Value</label>
+              <input type="number" id="conv-val" step="any" value="0" placeholder="Enter value">
+            </div>
+            <div class="field">
+              <label for="conv-unit">From Unit</label>
+              <select id="conv-unit"></select>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="conv-results"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>BEE AC Circuit Concepts Project &mdash; AC Waveform Visualizer &amp; RLC Solver | Open Source (MIT License) &bull; HTML5, CSS3 &amp; JavaScript</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
