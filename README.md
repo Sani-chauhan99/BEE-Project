@@ -14,13 +14,8 @@ An **open-source (MIT License)** Basic Electrical Engineering (BEE) web project 
 3. Open `index.html` in Chrome, or right-click `index.html` -> **Open with Live Server**.
 
 ## How to Host Online for Free & Get a Simple Shareable Link
-### Option 1: Netlify Drop (Fastest — ~30 seconds, no Git needed)
-1. Extract `BEE_AC_Waveform_Visualizer.zip` on your computer.
-2. Open **https://app.netlify.com/drop** in your browser.
-3. Drag and drop the extracted `BEE_AC_Waveform_Visualizer` folder onto the page.
-4. Netlify immediately publishes the site and gives you a live `https://....netlify.app` link to share with your teacher or friends!
 
-### Option 2: GitHub Pages (Best for Open Source)
+: GitHub Pages (Best for Open Source)
 1. Create a free public repository on GitHub (e.g., `ac-waveform-visualizer`).
 2. Upload `index.html`, `style.css`, `script.js`, `LICENSE`, and `README.md` to the repository root.
 3. Go to **Settings** -> **Pages** -> **Branch: main / root** -> **Save**.
